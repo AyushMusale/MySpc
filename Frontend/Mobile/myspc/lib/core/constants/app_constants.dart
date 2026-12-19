@@ -16,6 +16,7 @@ class AppConstants {
   static const String loginRoute = '/login';
   static const String loginVerifyRoute = '/login/verify';
   static const String homeRoute = '/home';
+  static const String sendFriendRequestRoute = '/friends/send-request';
 
   // Storage keys
   static const String accessTokenKey = 'access_token';

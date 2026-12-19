@@ -8,7 +8,6 @@ import {
   sendOtp,
   signup,
   updateFormField,
-  verifyOtp,
 } from "../../store/slices/authSlice";
 
 export function SignupForm() {
@@ -25,11 +24,7 @@ export function SignupForm() {
   const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!form.otpVerified) {
-      dispatch(verifyOtp({ email: form.email.trim(), otp: form.otp.trim() }));
-      return;
-    }
-
+    if (!otpSent || form.otp.trim().length !== 6) return;
     dispatch(signup(form));
   };
   return (
@@ -133,6 +128,7 @@ export function SignupForm() {
           maxLength={6}
           inputMode="numeric"
           autoComplete="one-time-code"
+          disabled={!otpSent || loading}
         />
 
         {error && (
@@ -141,14 +137,12 @@ export function SignupForm() {
           </p>
         )}
 
-        <Button type="submit" fullWidth disabled={loading}>
-          {loading && !otpSent ? "Sending OTP" : loading && !form.otpVerified 
-            ? "Verifying OTP..."
-            : loading && form.otpVerified
-              ? "Creating Account..."
-              : form.otpVerified
-                ? "Create Account"
-                : "Verify OTP"}
+        <Button
+          type="submit"
+          fullWidth
+          disabled={loading || !otpSent || form.otp.trim().length !== 6}
+        >
+          {loading ? "Creating Account..." : "Create Account"}
         </Button>
       </form>
 

@@ -10,7 +10,6 @@ export interface SignupFormData {
   username: string
   email: string
   otp: string
-  otpVerified: boolean
 }
 
 export interface LoginFormData {
@@ -34,9 +33,4 @@ export interface ApiResponse {
   message?: string
   profile?: Profile
   email?: string
-}
-
-export interface verifyOtpResponse{
-  success: boolean
-  message: string
 }

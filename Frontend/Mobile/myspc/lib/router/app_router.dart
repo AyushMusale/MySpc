@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../core/constants/app_constants.dart';
@@ -10,6 +9,8 @@ import '../presentation/auth/pages/login/login_page.dart';
 import '../presentation/auth/pages/login/login_verify_page.dart';
 import '../presentation/home/bloc/home_bloc.dart';
 import '../presentation/home/pages/home_page.dart';
+import '../presentation/friends/bloc/send_friend_request_bloc.dart';
+import '../presentation/friends/pages/send_friend_request_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: AppConstants.signupRoute,
@@ -44,17 +45,12 @@ final appRouter = GoRouter(
         child: const HomePage(),
       ),
     ),
+    GoRoute(
+      path: AppConstants.sendFriendRequestRoute,
+      builder: (context, state) => BlocProvider(
+        create: (_) => SendFriendRequestBloc(),
+        child: const SendFriendRequestPage(),
+      ),
+    ),
   ],
 );
-
-/// Placeholder until HomeScreen is built
-class _HomeStubPage extends StatelessWidget {
-  const _HomeStubPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('🎉 Welcome to MySpc!')),
-    );
-  }
-}

@@ -8,7 +8,6 @@ import type {
   AuthState,
   LoginFormData,
   SignupFormData,
-  verifyOtpResponse,
 } from "../../types/auth";
 
 const initialState: AuthState = {
@@ -17,7 +16,6 @@ const initialState: AuthState = {
     username: "",
     email: "",
     otp: "",
-    otpVerified: false,
   },
   otpSent: false,
   loginForm: {
@@ -87,29 +85,7 @@ export const login = createAsyncThunk(
   },
 );
 
-export const verifyOtp = createAsyncThunk<
-  verifyOtpResponse,
-  { email: string; otp: string },
-  { rejectValue: verifyOtpResponse }
->(
-  "auth/verifyOtp",
-  async (data, { rejectWithValue }) => {
-    try {
-      const response = await authApi.verifyOtp(data.email, data.otp);
-      return {
-        success: response.success ?? false,
-        message: response.message!,
-      };
-    } catch (err) {
-      return rejectWithValue({
-        success: false,
-        message: err instanceof Error ? err.message : "Failed to verify OTP",
-      });
-    }
-  },
-);
-
-type SignupTextField = Exclude<keyof SignupFormData, "otpVerified">;
+type SignupTextField = keyof SignupFormData;
 
 const authSlice = createSlice({
   name: "auth",
@@ -121,12 +97,6 @@ const authSlice = createSlice({
     ) {
       state.form[action.payload.field] = action.payload.value;
       state.error = null;
-    },
-    setOtpVerified(state, action: PayloadAction<boolean>) {
-      state.form.otpVerified = action.payload;
-      if (action.payload) {
-        state.error = null;
-      }
     },
     setError(state, action: PayloadAction<string>) {
       state.error = action.payload;
@@ -204,22 +174,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.error = action.payload as string;
       })
-      .addCase(verifyOtp.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(verifyOtp.fulfilled, (state, action) => {
-        state.loading = false;
-        state.form.otpVerified = action.payload.success;
-        if (!action.payload.success) {
-          state.error = action.payload.message;
-        }
-      })
-      .addCase(verifyOtp.rejected, (state, action) => {
-        state.loading = false;
-        state.form.otpVerified = false;
-        state.error = action.payload?.message ?? "Failed to verify OTP";
-      });
+      ;
   },
 });
 
@@ -229,7 +184,6 @@ export const {
   resetAuthError,
   resetAuthForm,
   resetLoginForm,
-  setOtpVerified,
   setError,
 } = authSlice.actions;
 export default authSlice.reducer;

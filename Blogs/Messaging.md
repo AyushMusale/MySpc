@@ -95,14 +95,14 @@ The client provides its own timestamp (`time`) so messages can be ordered correc
   "msg":       "Hello!",
   "msg_type":  "TEXT",
   "time":      "2026-09-05T09:53:00.000Z",
-  "by":        42,
+  "senderId":        42,
   "id":        8001,
   "deviceId":  "abc-123",
   "createdAt": "2026-09-05T04:23:00.000Z"
 }
 ```
 
-`by` is the sender's profileId so recipients know who sent the message.
+`senderId` is the sender's profileId so recipients know who sent the message.
 `id` is the server-assigned database id.
 
 ---

@@ -46,4 +46,12 @@ export const spaceService = {
       select: { id: true },
     });
   },
+
+  async getSpaceMembers(spaceId: number): Promise<number[]> {
+    const members = await prisma.spaceMember.findMany({
+      where: { spaceId },
+      select: { profileId: true },
+    });
+    return members.map((m) => m.profileId);
+  },
 };

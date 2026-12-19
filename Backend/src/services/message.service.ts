@@ -2,14 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { MessageType } from "../generated/prisma/client.js";
 
 export const messageService = {
-
-  async getSpaceMembers(spaceId: number): Promise<number[]> {
-    const members = await prisma.spaceMember.findMany({
-      where: { spaceId },
-      select: { profileId: true },
-    });
-    return members.map((m) => m.profileId);
-  },
+  
 
   async saveMessage(data: {
     spaceId: number;
@@ -46,5 +39,25 @@ export const messageService = {
     ]);
 
     return message;
+  },
+
+  async markMessagesAsRead(spaceId: number, userId: number) {
+    try {
+      const result = await prisma.message.updateMany({
+        where: {
+          spaceId,
+          senderId: { not: userId },
+          read: false,
+        },
+        data: {
+          read: true,
+        },
+      });
+
+      return result;
+    } catch (error) {
+      console.error("Error marking messages as read:", error);
+      throw error;
+    }
   },
 };

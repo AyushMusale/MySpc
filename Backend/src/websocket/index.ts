@@ -1,4 +1,4 @@
-import type { Server as HttpServer } from "http";
+import { createServer, Server as HttpServer } from "http";
 import { Server } from "socket.io";
 import {
   socketAuthMiddleware,
@@ -12,7 +12,10 @@ declare module "socket.io" {
   }
 }
 
-export function attachSocketIo(httpServer: HttpServer) {
+const PORT = Number(process.env.WS_PORT ?? 3070);
+const httpServer = createServer();
+
+function attachSocketIo(httpServer: HttpServer) {
   const io = new Server(httpServer, {
     cors: {
       origin: process.env.FRONTEND_URL,
@@ -37,8 +40,14 @@ export function attachSocketIo(httpServer: HttpServer) {
     // ── Feature handlers ───────────────────────────────────────────────────
     registerMessagingHandler(io, socket);
 
-    socket.on("disconnect", () => { });
+    socket.on("disconnect", () => {});
   });
 
   return io;
 }
+
+attachSocketIo(httpServer);
+
+httpServer.listen(PORT, () => {
+  console.log(`WebSocket server running on ${PORT}`);
+});

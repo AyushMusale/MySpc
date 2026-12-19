@@ -1,6 +1,7 @@
 import type { Server, Socket } from "socket.io";
 import { messageService } from "../../services/message.service.js";
 import { sendMessageSchema } from "./messaging.validator.js";
+import { spaceService } from "../../services/spaces.service.js";
 
 
 export function registerMessagingHandler(io: Server, socket: Socket) {
@@ -20,7 +21,7 @@ export function registerMessagingHandler(io: Server, socket: Socket) {
     const { spaceId, msg, mediaUrl, thumbnailUrl, msg_type, time, deviceId } = parsed.data;
 
     // ── 2. Verify sender membership ──────────────────────────────────────────
-    const members = await messageService.getSpaceMembers(spaceId);
+    const members = await spaceService.getSpaceMembers(spaceId);
     const isMember = members.includes(userId);
 
     if (!isMember) {
@@ -47,7 +48,7 @@ export function registerMessagingHandler(io: Server, socket: Socket) {
       msg: saved.content,
       msg_type: saved.type,
       time,
-      by: userId,
+      senderId: userId,
       deviceId,
       id: saved.id,
       createdAt: saved.createdAt,

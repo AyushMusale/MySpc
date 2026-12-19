@@ -3,11 +3,10 @@ import express from "express";
 import cors from "cors";
 import { createServer } from "http";
 import { rootRouter } from "./src/routes/rootrouter.js";
-import { attachSocketIo } from "./src/websocket/index.js";
 
 const app = express();
-const PORT = process.env.PORT;
-const httpServer = createServer(app);
+const PORT = Number(process.env.PORT ?? 3069);
+
 
 app.use(cors({
   origin: process.env.FRONTEND_URL,
@@ -17,8 +16,6 @@ app.use(express.json());
 
 app.use("/api/myspc", rootRouter);
 
-attachSocketIo(httpServer);
-
-httpServer.listen(PORT, () => {
+app.listen(PORT, () => {
   console.log(`Server is running on ${PORT} ...`);
 });

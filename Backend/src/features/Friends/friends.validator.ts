@@ -18,8 +18,16 @@ export const respondToFriendRequestSchema = z.object({
   action: z.enum(["accepted", "blocked"]),
 });
 
+export const updateFriendshipStatusSchema = z.object({
+  friendId: z.number().int().positive(),
+  status: z.enum(["pending", "accepted", "blocked"]),
+});
+
 export type RespondToFriendRequestInput = z.infer<
   typeof respondToFriendRequestSchema
+>;
+export type UpdateFriendshipStatusInput = z.infer<
+  typeof updateFriendshipStatusSchema
 >;
 export type SendFriendRequestInput = z.infer<typeof sendFriendRequestSchema>;
 

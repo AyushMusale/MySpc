@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch index.ts",
+    "ws": "tsx watch websocket/index.ts",
     "start": "tsx index.ts"
   },
   "author": "Ayush Musale",

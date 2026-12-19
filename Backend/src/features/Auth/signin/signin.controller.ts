@@ -13,7 +13,7 @@ import { prisma } from "../../../lib/prisma.js";
 
 export const sendOtpController = async (req: Request, res: Response) => {
 
-  
+  console.log("send otp req received");
   try {
     // 1. Validate the incoming string is a valid email
     const parsed = sendOtpSchema.safeParse(req.body);
@@ -44,7 +44,7 @@ export const sendOtpController = async (req: Request, res: Response) => {
     await saveOtp(email, otp);
 
     // 5. Send OTP via Resend
-    await sendOtpEmail("aayushmusale05@gmail.com", otp);
+    await sendOtpEmail(email, otp);
 
     // 6. Respond
     return res.status(200).json({

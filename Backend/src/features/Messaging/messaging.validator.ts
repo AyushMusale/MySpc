@@ -8,8 +8,7 @@ export const sendMessageSchema = z.object({
   mediaUrl: z.string().optional(),
   thumbnailUrl: z.string().optional(),
   msg_type: z.enum(MessageType, {
-    error: "msg_type is required",
-    message: "invalid msg_type",
+    error: "msg_type is required or invalid",
   }),
   time: z.string({ error: "time is required" }),
   deviceId: z.string({ error: "deviceId is required" }),

@@ -10,7 +10,6 @@ import {
 } from "../features/Auth/signin/signin.controller.js";
 import { signupController } from "../features/Auth/signup/signup.controller.js";
 import { verifyOtp } from "../services/redis.service.js";
-import { email } from "zod";
 import {
   signupValidator,
   type SignupRequest,
@@ -24,8 +23,17 @@ authRouter.post("/verify-otp", verifyOtpController);
 authRouter.post(
   "/signup",
   signupValidator,
-  (req: SignupRequest, res: Response, next: NextFunction) => {
-    verifyOtp(req.parsedData!.email, req.parsedData!.otp);
+  async (req: SignupRequest, res: Response, next: NextFunction) => {
+    const isOtpValid = await verifyOtp(
+      req.parsedData!.email,
+      req.parsedData!.otp,
+    );
+    if (!isOtpValid) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired OTP",
+      });
+    }
     next();
   },
   signupController,

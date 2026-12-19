@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 
 import { prisma } from "../../../lib/prisma.js";
 import { generateTokens } from "../../../services/tokens.service.js";
+import { deleteOtp } from "../../../services/redis.service.js";
 import { generateUniqueCode } from "../../../utils/generateUUID.js";
 import { type SignupRequest } from "../auth.validator.js";
 
@@ -42,6 +43,10 @@ export const signupController = async (req: SignupRequest, res: Response) => {
 
       return { user, profile };
     });
+
+    // Consume the OTP only after the account transaction has committed.
+    // If validation or account creation fails, the OTP remains usable until TTL expiry.
+    await deleteOtp(email);
 
     // 6. Generate tokens
     const { accessToken, refreshToken } = generateTokens({ userId: user.userId, email: user.email });

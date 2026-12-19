@@ -3,6 +3,7 @@ import {
   respondToFriendRequest,
   searchFriendsController,
   sendFriendRequestController,
+  updateFriendshipStatusController,
   viewFriendRequests,
 } from "../features/Friends/friends.controller.js";
 import { authMiddleware } from "../features/Auth/auth.middleware.js";
@@ -14,5 +15,6 @@ friendsRouter.get("/search", authMiddleware, searchFriendsController);
 friendsRouter.post("/request", authMiddleware, sendFriendRequestController);
 friendsRouter.get("/requests", authMiddleware, viewFriendRequests);
 friendsRouter.patch("/request", authMiddleware, respondToFriendRequest);
+friendsRouter.post("/status", authMiddleware, updateFriendshipStatusController);
 
 export default friendsRouter;

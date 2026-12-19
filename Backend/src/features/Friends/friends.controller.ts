@@ -7,6 +7,7 @@ import {
   friendSearchSchema,
   respondToFriendRequestSchema,
   sendFriendRequestSchema,
+  updateFriendshipStatusSchema,
   type RespondToFriendRequestInput,
 } from "./friends.validator.js";
 import { levenshteinDistance } from "../../utils/levenstein.js";
@@ -243,4 +244,63 @@ export const respondToFriendRequest = async (
   );
 
   return res.status(200).json({ friendship: updated });
+};
+
+export const updateFriendshipStatusController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const parsed = updateFriendshipStatusSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      message: parsed.error.issues[0]?.message || "Invalid input",
+    });
+  }
+
+  const requesterId = req.user!.userId;
+  const { friendId, status } = parsed.data;
+
+  if (requesterId === friendId) {
+    return res.status(400).json({
+      success: false,
+      message: "cannot update friendship status with yourself",
+    });
+  }
+
+  try {
+    const friendExists = await friendService.profileExists(friendId);
+    if (!friendExists) {
+      return res.status(404).json({
+        success: false,
+        message: "friend does not exist",
+      });
+    }
+
+    const updated = await friendService.updateFriendshipStatus(
+      requesterId,
+      friendId,
+      status as FriendStatus,
+    );
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        message: "friendship does not exist",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "friendship status updated",
+      friendship: updated,
+    });
+  } catch (err) {
+    console.error("updateFriendshipStatusController error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while updating friendship status",
+    });
+  }
 };

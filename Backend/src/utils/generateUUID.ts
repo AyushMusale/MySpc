@@ -1,7 +1,8 @@
+import { randomInt } from "crypto";
 import { prisma } from "../lib/prisma.js";
 
 const generateEightDigitCode = (): number => {
-  return Math.floor(10000000 + Math.random() * 99999999);
+  return randomInt(10000000, 100000000);
 };
 
 export const generateUniqueCode = async (): Promise<number> => {

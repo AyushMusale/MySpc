@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/exception/api_exception.dart';
+import '../../../data/local/profile_local_data_source.dart';
 import '../../../domain/usecase/send_otp_usecase.dart';
 import '../../../domain/usecase/login_usecase.dart';
 import 'login_event.dart';
@@ -9,8 +10,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   LoginBloc({
     required SendOtpUseCase sendOtpUseCase,
     required LoginUseCase loginUseCase,
+    required ProfileLocalDataSource profileLocalDataSource,
   })  : _sendOtp = sendOtpUseCase,
         _login = loginUseCase,
+        _profileLocalDataSource = profileLocalDataSource,
         super(const LoginState()) {
     on<LoginFieldChanged>(_onFieldChanged);
     on<LoginSendOtpRequested>(_onSendOtp);
@@ -21,6 +24,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
   final SendOtpUseCase _sendOtp;
   final LoginUseCase _login;
+  final ProfileLocalDataSource _profileLocalDataSource;
 
   void _onOtpVerificationOpened(
     LoginOtpVerificationOpened event,
@@ -77,6 +81,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       final profile = await _login(
         email: state.email.trim(),
         otp: state.otp.trim(),
+      );
+      await _profileLocalDataSource.saveProfile(
+        profile: profile,
+        email: state.email.trim(),
       );
       emit(state.copyWith(
         status: LoginStatus.success,

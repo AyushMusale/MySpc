@@ -23,6 +23,15 @@ export interface AuthenticatedRequest extends Request {
  *                 (this middleware does NOT call next() in this branch —
  *                 the client is expected to retry with the new tokens).
  */
+function readCookie(cookieHeader: string | undefined, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  const entry = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
+  return entry ? decodeURIComponent(entry.slice(name.length + 1)) : undefined;
+}
+
 export const authMiddleware = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -30,9 +39,12 @@ export const authMiddleware = async (
 ) => {
   try {
     const accessToken =
-      req.cookies?.accessToken || req.headers.authorization?.split(" ")[1];
+      req.cookies?.accessToken ||
+      readCookie(req.headers.cookie, "accessToken") ||
+      req.headers.authorization?.split(" ")[1];
     const refreshToken =
       req.cookies?.refreshToken ||
+      readCookie(req.headers.cookie, "refreshToken") ||
       (req.headers["x-refresh-token"] as string | undefined) ||
       req.body?.refreshToken;
 
@@ -40,7 +52,12 @@ export const authMiddleware = async (
       return res.status(401).json({ success: false, msg: "invalid user" });
     }
 
-    const accessPayload = verifyAccessToken(accessToken);
+    let accessPayload = null;
+    try {
+      accessPayload = verifyAccessToken(accessToken);
+    } catch {
+      accessPayload = null;
+    }
 
     if (accessPayload) {
       req.user = {
@@ -55,7 +72,12 @@ export const authMiddleware = async (
       return res.status(401).json({ success: false, msg: "invalid user" });
     }
 
-    const refreshPayload = verifyRefreshToken(refreshToken);
+    let refreshPayload = null;
+    try {
+      refreshPayload = verifyRefreshToken(refreshToken);
+    } catch {
+      refreshPayload = null;
+    }
 
     if (!refreshPayload) {
       return res.status(401).json({ success: false, msg: "invalid user" });

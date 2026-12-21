@@ -56,6 +56,7 @@ void setupDependencies() {
     () => LoginBloc(
       sendOtpUseCase: getIt<SendOtpUseCase>(),
       loginUseCase: getIt<LoginUseCase>(),
+      profileLocalDataSource: getIt<ProfileLocalDataSource>(),
     ),
   );
 }

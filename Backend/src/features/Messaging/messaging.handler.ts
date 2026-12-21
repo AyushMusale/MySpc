@@ -20,43 +20,51 @@ export function registerMessagingHandler(io: Server, socket: Socket) {
 
     const { spaceId, msg, mediaUrl, thumbnailUrl, msg_type, time, deviceId } = parsed.data;
 
-    // ── 2. Verify sender membership ──────────────────────────────────────────
-    const members = await spaceService.getSpaceMembers(spaceId);
-    const isMember = members.includes(userId);
+    try {
+      // ── 2. Verify sender membership ────────────────────────────────────────
+      const members = await spaceService.getSpaceMembers(spaceId);
+      const isMember = members.includes(userId);
 
-    if (!isMember) {
+      if (!isMember) {
+        socket.emit("error", {
+          event: "send_message",
+          message: "You are not a member of this space",
+        });
+        return;
+      }
+
+      // ── 3. Persist message ─────────────────────────────────────────────────
+      const saved = await messageService.saveMessage({
+        spaceId,
+        senderId: userId,
+        type: msg_type,
+        content: msg,
+        mediaUrl: mediaUrl,
+        thumbnailUrl: thumbnailUrl,
+      });
+
+      // ── 4 & 5. Fan-out to every member except the sender ──────────────────
+      const outboundPayload = {
+        spaceId: saved.spaceId,
+        msg: saved.content,
+        msg_type: saved.type,
+        time,
+        senderId: userId,
+        deviceId,
+        id: saved.id,
+        createdAt: saved.createdAt,
+      };
+
+      for (const memberId of members) {
+        if (memberId === userId) continue; // skip sender
+        io.to(String(memberId)).emit("new_message", outboundPayload);
+      }
+    } catch (err) {
+      console.error("send_message handler error:", err);
       socket.emit("error", {
         event: "send_message",
-        message: "You are not a member of this space",
+        message: "Failed to send message",
       });
-      return;
-    }
-
-    // ── 3. Persist message ───────────────────────────────────────────────────
-    const saved = await messageService.saveMessage({
-      spaceId,
-      senderId: userId,
-      type: msg_type,
-      content: msg,
-      mediaUrl: mediaUrl,
-      thumbnailUrl: thumbnailUrl,
-    });
-
-    // ── 4 & 5. Fan-out to every member except the sender ────────────────────
-    const outboundPayload = {
-      spaceId: saved.spaceId,
-      msg: saved.content,
-      msg_type: saved.type,
-      time,
-      senderId: userId,
-      deviceId,
-      id: saved.id,
-      createdAt: saved.createdAt,
-    };
-
-    for (const memberId of members) {
-      if (memberId === userId) continue; // skip sender
-      io.to(String(memberId)).emit("new_message", outboundPayload);
     }
   });
 }

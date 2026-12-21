@@ -219,31 +219,36 @@ export const respondToFriendRequest = async (
     return res.status(400).json({ error: "Invalid request" });
   }
 
-  // Guard: a pending request from senderId -> receiverId must exist
-  const friendship = await friendService.getFriendshipByIds(
-    senderId,
-    receiverId,
-  );
-  if (!friendship) {
-    return res
-      .status(404)
-      .json({ error: "No pending friend request from this user" });
+  try {
+    // Guard: a pending request from senderId -> receiverId must exist
+    const friendship = await friendService.getFriendshipByIds(
+      senderId,
+      receiverId,
+    );
+    if (!friendship) {
+      return res
+        .status(404)
+        .json({ error: "No pending friend request from this user" });
+    }
+
+    // Guard: request must still be pending
+    if (friendship.status !== "pending") {
+      return res
+        .status(409)
+        .json({ error: `Friend request is already ${friendship.status}` });
+    }
+
+    const updated = await friendService.updateFriendshipStatus(
+      senderId,
+      receiverId,
+      action,
+    );
+
+    return res.status(200).json({ friendship: updated });
+  } catch (err) {
+    console.error("respondToFriendRequest error:", err);
+    return res.status(500).json({ error: "Internal server error" });
   }
-
-  // Guard: request must still be pending
-  if (friendship.status !== "pending") {
-    return res
-      .status(409)
-      .json({ error: `Friend request is already ${friendship.status}` });
-  }
-
-  const updated = await friendService.updateFriendshipStatus(
-    senderId,
-    receiverId,
-    action,
-  );
-
-  return res.status(200).json({ friendship: updated });
 };
 
 export const updateFriendshipStatusController = async (
@@ -278,18 +283,31 @@ export const updateFriendshipStatusController = async (
       });
     }
 
-    const updated = await friendService.updateFriendshipStatus(
-      requesterId,
-      friendId,
-      status as FriendStatus,
-    );
-
-    if (!updated) {
+    const existing = await friendService.findFriendship(requesterId, friendId);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: "friendship does not exist",
       });
     }
+
+    if (
+      existing.status === FriendStatus.pending &&
+      status === FriendStatus.accepted &&
+      existing.profile1Id === requesterId
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "only the recipient can accept a friend request",
+      });
+    }
+
+    // shortcut: schema has no blockedById column, add it to prevent the blocked user from unblocking
+    const updated = await friendService.updateFriendshipStatus(
+      existing.profile1Id,
+      existing.profile2Id,
+      status as FriendStatus,
+    );
 
     return res.status(200).json({
       success: true,

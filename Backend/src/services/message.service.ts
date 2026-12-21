@@ -18,9 +18,9 @@ export const messageService = {
           spaceId: data.spaceId,
           senderId: data.senderId,
           type: data.type,
-          content: data.content ?? "no-content",
-          mediaUrl: data.mediaUrl ?? "no-media-url",
-          thumbnailUrl: data.thumbnailUrl ?? "no-thumbnail-url",
+          content: data.content ?? null,
+          mediaUrl: data.mediaUrl ?? null,
+          thumbnailUrl: data.thumbnailUrl ?? null,
         },
         select: {
           id: true,

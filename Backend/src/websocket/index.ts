@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { createServer, Server as HttpServer } from "http";
 import { Server } from "socket.io";
 import {

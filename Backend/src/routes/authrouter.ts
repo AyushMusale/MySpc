@@ -1,7 +1,7 @@
-import e, {
+import {
   Router,
   type NextFunction,
-  type Request,
+
   type Response,
 } from "express";
 import {
@@ -24,17 +24,25 @@ authRouter.post(
   "/signup",
   signupValidator,
   async (req: SignupRequest, res: Response, next: NextFunction) => {
-    const isOtpValid = await verifyOtp(
-      req.parsedData!.email,
-      req.parsedData!.otp,
-    );
-    if (!isOtpValid) {
-      return res.status(400).json({
+    try {
+      const isOtpValid = await verifyOtp(
+        req.parsedData!.email,
+        req.parsedData!.otp,
+      );
+      if (!isOtpValid) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired OTP",
+        });
+      }
+      next();
+    } catch (err) {
+      console.error("signup OTP middleware error:", err);
+      return res.status(500).json({
         success: false,
-        message: "Invalid or expired OTP",
+        message: "Something went wrong while verifying OTP",
       });
     }
-    next();
   },
   signupController,
 );

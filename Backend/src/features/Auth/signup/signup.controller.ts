@@ -1,4 +1,6 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
+
+import { Prisma } from "../../../generated/prisma/client.js";
 
 import { prisma } from "../../../lib/prisma.js";
 import { generateTokens } from "../../../services/tokens.service.js";
@@ -85,6 +87,14 @@ export const signupController = async (req: SignupRequest, res: Response) => {
       refreshToken,
     });
   } catch (err) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      return res
+        .status(409)
+        .json({ success: false, message: "email or username already exists" });
+    }
     console.error("signupController error:", err);
     return res.status(500).json({ success: false, message: "Something went wrong while creating your account" });
   }

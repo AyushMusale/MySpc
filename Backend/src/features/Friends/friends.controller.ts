@@ -1,33 +1,21 @@
 import type { Response } from "express";
 
-import { prisma } from "../../lib/prisma.js";
-import { FriendStatus, Prisma } from "../../generated/prisma/client.js";
+import { FriendStatus } from "../../generated/prisma/client.js";
 import type { AuthenticatedRequest } from "../Auth/auth.middleware.js";
 import {
   friendSearchSchema,
   respondToFriendRequestSchema,
   sendFriendRequestSchema,
   updateFriendshipStatusSchema,
-  type RespondToFriendRequestInput,
 } from "./friends.validator.js";
 import { levenshteinDistance } from "../../utils/levenstein.js";
 import { friendService } from "../../services/friends.service.js";
+import { searchService } from "../../services/search.service.js";
 
 const RESULT_LIMIT = 15;
 // How many trigram-matched candidates to pull from Postgres before
 // re-ranking by Levenshtein distance in JS.
 const CANDIDATE_POOL = 50;
-
-interface UsernameCandidate {
-  username: string;
-  userId: number;
-  sim: number;
-}
-
-interface RespondToFriendRequestRequest extends Request {
-  parsedData: RespondToFriendRequestInput;
-  user: { userId: number };
-}
 
 export const searchFriendsController = async (
   req: AuthenticatedRequest,
@@ -53,23 +41,12 @@ export const searchFriendsController = async (
 
     const { username: query } = parsed.data;
 
-    // 2. Fuzzy search in Postgres via pg_trgm.
-    // `%` is the trigram similarity operator (uses the GIN index, respects
-    // pg_trgm.similarity_threshold — default 0.3). We also OR in a plain
-    // ILIKE substring check so short/edge-case queries where trigram
-    // similarity alone under-matches still surface exact substrings.
-    const candidates = await prisma.$queryRaw<UsernameCandidate[]>(Prisma.sql`
-      SELECT
-        username,
-        "userId",
-        similarity(username, ${query}) AS sim
-      FROM "Profile"
-      WHERE
-        (username % ${query} OR username ILIKE ${`%${query}%`})
-        AND "userId" != ${req.user.userId}
-      ORDER BY sim DESC
-      LIMIT ${CANDIDATE_POOL}
-    `);
+    // 2. Fuzzy search via shared searchService (filters isVerified and escapes LIKE wildcards).
+    const candidates = await searchService.searchUsersByUsername(
+      query,
+      req.user.userId,
+      CANDIDATE_POOL,
+    );
 
     if (candidates.length === 0) {
       return res.status(200).json({ success: true, users: [] });

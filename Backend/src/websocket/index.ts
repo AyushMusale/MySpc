@@ -6,6 +6,9 @@ import {
   type SocketUser,
 } from "./socketAuth.middleware.js";
 import { registerMessagingHandler } from "../features/Messaging/messaging.handler.js";
+import { assertRequiredEnv } from "../utils/requireEnv.js";
+
+assertRequiredEnv(["DATABASE_URL", "ACCESS_TOKEN_SECRET"]);
 
 declare module "socket.io" {
   interface SocketData {

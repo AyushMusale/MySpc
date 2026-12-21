@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { sendOtpSchema, verifyOtpSchema } from "../auth.validator.js";
 import { generateOtp } from "../../../utils/generateOTP.js";
 import {
+  consumeRateLimit,
   deleteOtp,
   saveOtp,
   verifyOtp,
@@ -26,6 +27,18 @@ export const sendOtpController = async (req: Request, res: Response) => {
     }
 
     const { email } = parsed.data;
+
+    // Rate limit per email and per IP (10-minute window)
+    const [emailAllowed, ipAllowed] = await Promise.all([
+      consumeRateLimit(`otp:rate:email:${email}`, 3, 10 * 60),
+      consumeRateLimit(`otp:rate:ip:${req.ip ?? "unknown"}`, 10, 10 * 60),
+    ]);
+    if (!emailAllowed || !ipAllowed) {
+      return res.status(429).json({
+        success: false,
+        message: "Too many OTP requests, please try again later",
+      });
+    }
 
     // // 2. Check if user exists — this is signin, so no account means nothing to send OTP for
     // const existingUser = await prisma.user.findUnique({ where: { email } });
